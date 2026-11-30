@@ -39,6 +39,7 @@ from the investigating session. Run a command once on the VM before you put it i
 | [FT-14](#ft-14) | Incoming session dies ("remote desktop offline" / Timeout) while GNOME's share question is open | **FIXED in 1.4.25**: the portal handshake runs off the session task; the controller sees "Waiting for the remote user to allow screen sharing"; lab: session survived a 50 s wait | manual |
 | [FT-15](#ft-15) | Windows controller: mouse pointer is a blue dot over the remote | **1.4.26**: Flutter shows the normal arrow until the remote sends its pointer (Sciter did already). Root cause on the remote (pc10, Sciter 1.4.21, locked) still OPEN: awaiting its server log | manual |
 | [FT-16](#ft-16) | PrtScr inside a Windows → Windows session: nothing, or a black picture | OPEN: the controller sends PrtScr to the remote (lab: target logged `key Print`), the local clipboard stays unchanged by design; the way back (remote screenshot → clipboard sync) fails in the field, not in the lab | manual |
+| [FT-17](#ft-17) | "ID does not exist" for an ID that was pasted (Flutter) | **FIXED in 1.4.27**: the pasted ID carried a leading tab, Flutter removed only spaces; now every whitespace (as Sciter) | unit test (flutter/test/id_formatter_test.dart) |
 
 ---
 
@@ -550,6 +551,20 @@ stays blocked.
 - **Open:** which half fails in the field (awaiting (a)/(b) from the operator). Suspects: remote locked;
   Windows 11 "PrtScr opens Snipping Tool" on the remote; the image clipboard path back to a Windows
   controller (arboard's Windows bitmap reader ignores the alpha mask -- fixed upstream in arboard 3.6.1).
+
+<a id="ft-17"></a>
+## FT-17 "ID does not exist" for an ID that was pasted (Flutter)
+
+- **Reported 2026-11-30:** a new machine (ID 89229104, 1.4.26) registered fine and got its policy, but
+  the Flutter 1.4.25 controller always answered "ID does not exist"; the "direct connection possible"
+  hint looked fine.
+- **Cause:** the ID had been pasted with a leading tab (from a table / chat). Flutter's `trimID()` and
+  `connect()` removed only `' '`, so the server was asked for "<tab>89229104"; the controller log showed
+  `Failed to load peer config '     89229104'` and `no direct endpoint for     89229104 ... (…, 89229104)`.
+  The direct hint strips `\s` and so did not show it. The "Recent sessions" tile kept the tab.
+- **Steps:** copy an ID with a leading tab (e.g. `printf '\t%s' <id> | clip`), paste it into the ID
+  field, Connect -> must connect; the log line "Session <id> start" has no whitespace.
+- **Fix:** 1.4.27 removes every whitespace character (as Sciter). Workaround before: type the ID.
 
 ## Lab recipe
 

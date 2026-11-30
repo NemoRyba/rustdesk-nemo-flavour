@@ -243,6 +243,12 @@ both columns) and check it at the dialog's two widths.
   stale per-user copy (e.g. another admin's profile on a shared machine) could do the same. Consider:
   never import over a service config that has a device key / management settings, or merge only
   non-managed keys.
+- **Per-user "lock after session end"** (operator 2026-11-30: user/group policies apply to the
+  user's OWN sessions and override the machine): the 12 session permissions already work this way
+  (control ticket, `connection.rs permission()`); add `nemo-lock-after-session-end` to the ticket so the
+  target locks at the end of exactly that user's session (server: put it in the signed grant from the
+  user's resolved policy; client: honour it per session in both UIs). Server 1.1.20 made the key
+  machine-scoped and added it to the Global client defaults / named policies.
 - **1.4.27: full Sciter ⇔ Flutter equivalence** (operator 2026-11-30: equivalent for the user, Windows and
   Linux as far as possible): PARITY-GAPS P16-P21, P23, P24, P27, P34-P38; inventory and security notes in
   `PARITY-INVENTORY-2026-11-30.md`. Start with P36 (trusted 2FA devices cannot be revoked on Sciter hosts).
