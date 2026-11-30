@@ -22,6 +22,10 @@ configuration, ID and device key; Sciter and Flutter can be installed over each 
 - **Theme:** both UIs use one per-user setting with **Light / Dark / Follow system** (Sciter:
   Settings → General; the ⋮ "Dark Theme" entry switches light/dark). A dark theme chosen in an
   older Sciter build is kept.
+  **Changed default for Sciter users who never chose a theme:** Sciter now follows the desktop like
+  Flutter always did — on a computer whose Windows/GNOME is set to dark, the TBFDesk main window
+  starts dark after the update (session, connection and file-transfer windows stay light in Sciter
+  for now). Pick "Light" in Settings → General to keep the old look.
 - **Numeric one-time password** (digits only) can now be switched in Sciter too (Settings →
   Password). In both UIs the change takes effect at once with a new one-time password.
 - **One-time password while the service is stopped:** Sciter shows "-" like Flutter (the password
@@ -63,12 +67,18 @@ See `PARITY-GAPS.md` and `PARITY-INVENTORY-2026-11-30.md`.
   one-time password (the password turned into digits at once); service off → "-" in the password
   field, back on → a new password. Flutter installed afterwards shows the same dark theme and numeric
   password (one shared setting each).
+- **Theme carry-over and "Follow system" (Windows):** a user with the old Sciter dark theme
+  (`allow-darktheme = Y`, no theme chosen yet) gets dark at the first start of 1.4.26, in Sciter and
+  in Flutter, and it is stored; Sciter's "Follow system" follows Windows' app mode (dark ↔ light).
 - **Ubuntu 26.04:** offline installer 1.4.25 Sciter → 1.4.26 Sciter ("configuration kept", ID and keys
   unchanged); "Follow system" follows GNOME's dark style; Flutter 1.4.26 over Sciter (configuration
   kept, same theme) and back.
-- Sciter ⇔ Flutter source check (`tests/parity`): nothing unaccounted.
+- Sciter ⇔ Flutter source check (`tests/parity`): nothing unaccounted; `contract` and `static-ui`
+  stages pass; client unit tests (Ubuntu build container): 164 passed, 0 failed.
 
-Not run in the lab (source-checked and analyzer-clean only): the arrow instead of the blue dot (needs a
+Not run in the lab: the rollout through the server's **update channel** (hosted installer) — this
+release was tested with the installers directly (silent install, offline `.run`); the update code is
+unchanged since 1.4.25. Source-checked and analyzer-clean only: the arrow instead of the blue dot (needs a
 remote that sends no pointer at all), per-computer key combinations in Flutter, the Close behaviour of
 the remote's information boxes, sessions (Sciter's session code is unchanged apart from that Close
 rule). The Ubuntu 24.04 installers carry the same `.deb` as the 26.04 ones and were built, not

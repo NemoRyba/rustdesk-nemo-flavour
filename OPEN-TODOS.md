@@ -236,6 +236,13 @@ both columns) and check it at the dialog's two widths.
   host's OpenSSL 4.1 for a non-vendored build-time copy (workaround: `OPENSSL_INCLUDE_DIR=/usr/include/openssl-3
   OPENSSL_LIB_DIR=/usr/lib/openssl-3`, as for the server). Release builds are unaffected (Ubuntu container,
   Windows VM keep their own toolchains).
+- **Windows install imports the installing user's config into the service** (stock RustDesk:
+  `platform/windows.rs get_import_config` -> `core_main.rs import_config`, the NEWER file wins). Found
+  2026-11-30 in the lab: a stale user copy (left from a test) replaced the managed service config
+  (device key, management server) on the next install. In the field both copies mirror each other, but a
+  stale per-user copy (e.g. another admin's profile on a shared machine) could do the same. Consider:
+  never import over a service config that has a device key / management settings, or merge only
+  non-managed keys.
 - **1.4.27: full Sciter ⇔ Flutter equivalence** (operator 2026-11-30: equivalent for the user, Windows and
   Linux as far as possible): PARITY-GAPS P16-P21, P23, P24, P27, P34-P38; inventory and security notes in
   `PARITY-INVENTORY-2026-11-30.md`. Start with P36 (trusted 2FA devices cannot be revoked on Sciter hosts).
