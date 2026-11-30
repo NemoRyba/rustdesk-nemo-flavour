@@ -37,6 +37,8 @@ from the investigating session. Run a command once on the VM before you put it i
 | [FT-12](#ft-12) | Operator cannot use the TBFDesk window on the controlled machine | OPEN feature request (P4) | n/a |
 | [FT-13](#ft-13) | Keyboard does not work in a session from Ubuntu (also after reconnect / restart) | **FIXED in 1.4.24**: keys go to a native Wayland window, the keyboard grab is X11; Sciter now runs under XWayland. Workaround for 1.4.23: `GDK_BACKEND=x11 rustdesk` | manual (lab: remote `xterm` → `tee /tmp/typed.txt`) |
 | [FT-14](#ft-14) | Incoming session dies ("remote desktop offline" / Timeout) while GNOME's share question is open | **FIXED in 1.4.25**: the portal handshake runs off the session task; the controller sees "Waiting for the remote user to allow screen sharing"; lab: session survived a 50 s wait | manual |
+| [FT-15](#ft-15) | Windows controller: mouse pointer is a blue dot over the remote | **1.4.26**: Flutter shows the normal arrow until the remote sends its pointer (Sciter did already). Root cause on the remote (pc10, Sciter 1.4.21, locked) still OPEN: awaiting its server log | manual |
+| [FT-16](#ft-16) | PrtScr inside a Windows → Windows session: nothing, or a black picture | OPEN: the controller sends PrtScr to the remote (lab: target logged `key Print`), the local clipboard stays unchanged by design; the way back (remote screenshot → clipboard sync) fails in the field, not in the lab | manual |
 
 ---
 
@@ -514,6 +516,40 @@ stays blocked.
 - **Mechanism:** the server's connection loop blocks until the portal answers; the controller times out meanwhile. Server log: the portal `Start` response, then `Connection closed: Timeout` in the same second.
 - **Steps:** connect from Windows to Ubuntu, wait ~30 s before clicking Share → Windows shows "Entfernter Desktop ist offline". Click Share within a few seconds → session starts.
 - **Mitigation 1.4.24:** "Remember this selection" (restore token) — later sessions start without the question. Open: keep the connection alive while the question waits.
+
+<a id="ft-15"></a>
+## FT-15 Windows controller: the mouse pointer is a blue dot over the remote
+
+- **Reported 2026-11-24:** Windows Flutter 1.4.25 controller → pc10 (Windows, Sciter 1.4.21, at its lock
+  screen, 2 monitors): the local pointer over the remote is a blue dot in a blue circle and never changes
+  shape. Another remote (older Sciter build) is fine.
+- **What the dot is:** Flutter's placeholder (`preDefaultCursor`) while no pointer shape has arrived from
+  the remote. Sciter shows the normal arrow in the same situation.
+- **Lab (2026-11-24, Linux Flutter 1.4.25 → Win11 VM):** pointer shapes arrive from 1.4.21 Sciter, 1.4.25
+  Sciter and 1.4.25 Flutter remotes; locked and unlocked; 1 and 2 monitors; also when the service restarts
+  while locked. The VM's server log shows `Error of mouse_cursor service: Access is denied. (os error 5)`
+  at each lock transition, recovered within 1 s.
+- **Steps:** connect to the remote; move over a text field and a window edge; the pointer must change
+  shape (I-beam, resize). Repeat with the remote locked.
+- **1.4.26:** Flutter shows the system arrow instead of the dot (parity with Sciter, P33). Open: on pc10,
+  `Select-String "mouse_cursor"` in `C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\TBFDesk\log\server\*`.
+
+<a id="ft-16"></a>
+## FT-16 PrtScr inside a Windows → Windows session: nothing, or a black picture
+
+- **Reported 2026-11-24:** with the session window focused, PrtScr takes no local screenshot; the clipboard
+  keeps its previous content (once a completely black 3840x1080 picture arrived = the remote's two
+  1920x1080 screens). Outside the session window PrtScr works. The operator wants PrtScr inside the session
+  to screenshot the REMOTE (that is fine) -- but it must arrive.
+- **Lab (2026-11-24):** Windows Flutter 1.4.25 controller, normal console session, direct connection, real
+  (QEMU) key → the target logged `key Print`; the controller's clipboard sequence number did not change
+  (the keyboard hook swallows the key locally, by design). Win11 remote → Linux controller: the remote's
+  PrtScr image arrives opaque (1 and 2 monitors); a LOCKED Win11 remote ignores PrtScr.
+- **Steps:** session to an unlocked remote; PrtScr; (a) paste in Paint ON the remote -- did the remote take
+  it? (b) paste locally -- did clipboard sync bring it back? Both must show the remote's screens.
+- **Open:** which half fails in the field (awaiting (a)/(b) from the operator). Suspects: remote locked;
+  Windows 11 "PrtScr opens Snipping Tool" on the remote; the image clipboard path back to a Windows
+  controller (arboard's Windows bitmap reader ignores the alpha mask -- fixed upstream in arboard 3.6.1).
 
 ## Lab recipe
 

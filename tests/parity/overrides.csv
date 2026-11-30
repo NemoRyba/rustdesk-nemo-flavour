@@ -86,3 +86,7 @@ input:vk,"lib/common/widgets/nemo_key_combo.dart:303 (keys as grouped chips, sam
 session-binding:nemo_input_key,flutter_ffi.rs:644 session_input_key (same Session::input_key),,,source check 2026-11-17,
 session-binding:leave_fullscreen,lib/desktop/widgets/remote_toolbar.dart:263 _setFullscreen (window manager); every Flutter display window has the full toolbar,,,source check 2026-11-17,Sciter: display-window bar button (ui/remote.rs:461)
 session-binding:main_action,"lib/desktop/widgets/remote_toolbar.dart:3508 _NemoDisplayModeMenu (mode ""all"") + the full toolbar in every display window",,,source check 2026-11-17,"Sciter: display-window bar ""all"" / ""toolbar"" buttons (ui/remote.rs:474-475)"
+binding:nemo_system_prefers_dark,n/a,n/a,n/a,triage 2026-11-30,"P22: Sciter's ""Follow system"" theme asks Rust for the desktop's dark mode; Flutter gets the same from its platform layer (ThemeMode.system)"
+binding:nemo_copy_text,n/a,n/a,n/a,triage 2026-11-30,internal Sciter<->Rust binding (clipboard write for the OTP/ID copy); Flutter uses Clipboard.setData
+session-binding:native_window_state,n/a,n/a,n/a,triage 2026-11-30,"Sciter Linux 1.4.25: GTK window state for the fullscreen header (Sciter's own state forgets FULL_SCREEN on focus changes); Flutter uses window_manager"
+session-binding:native_fullscreen,n/a,n/a,n/a,triage 2026-11-30,"Sciter Linux 1.4.25: fullscreen on the window's own monitor through GTK; Flutter uses window_manager"

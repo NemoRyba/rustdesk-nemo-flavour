@@ -230,8 +230,22 @@ both columns) and check it at the dialog's two widths.
 
 ## FUTURE (operator requests, 2026-11-17/18)
 - **Rust 1.100** for client and server builds (after the 1.4.25 release; container image + VM toolchain).
+  Found 2026-11-30: the Arch host is already on rustc 1.100 and the client no longer compiles there --
+  `wl-clipboard-rs 0.9.0` fails (`copy.rs:596`, E0277 `!: FromIterator<()>`, the never-type fallback
+  change, rust#148922) -> bump wl-clipboard-rs (via arboard) first; and `openssl-sys 0.9.104` refuses the
+  host's OpenSSL 4.1 for a non-vendored build-time copy (workaround: `OPENSSL_INCLUDE_DIR=/usr/include/openssl-3
+  OPENSSL_LIB_DIR=/usr/lib/openssl-3`, as for the server). Release builds are unaffected (Ubuntu container,
+  Windows VM keep their own toolchains).
+- **1.4.27: full Sciter ⇔ Flutter equivalence** (operator 2026-11-30: equivalent for the user, Windows and
+  Linux as far as possible): PARITY-GAPS P16-P21, P23, P24, P27, P34-P38; inventory and security notes in
+  `PARITY-INVENTORY-2026-11-30.md`. Start with P36 (trusted 2FA devices cannot be revoked on Sciter hosts).
 - **`cargo update` with a minimum release age** (supply-chain protection): only crate versions published at
   least 31 days (or 113 days -- operator to choose) before the update; client, server, hbb_common.
+- **Blaze -- fast Rust rebuilds** (operator request 2026-11-24): evaluate "Blaze: rebuild Rust in
+  milliseconds", https://www.youtube.com/watch?v=JhLkqZb-yAE, together with the Rust 1.100 / `cargo update`
+  rebuild above. Find the project itself first (what it is, licence, maturity, which platforms). It
+  is for the dev loop only: release artifacts keep coming from the normal pinned builds (Ubuntu
+  container, Windows VM, Android). Its own crates fall under the same minimum-release-age rule.
 - 2FA: the authenticator entry says "RustDesk Connection" (otpauth issuer) -- rename to TBFDesk; the 2FA
   dialog titles "2FA Required" / "Wrong 2FA Code" are not translated (de).
 - Block: hbbr kill-by-label so relayed sessions end at once instead of on the target's next poll.

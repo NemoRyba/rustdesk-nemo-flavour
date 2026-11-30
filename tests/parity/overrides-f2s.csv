@@ -61,10 +61,6 @@ option:allow-printer-auto-print,MISSING: P21 (remote printer setting),source che
 option:allow-printer-dialog-save,MISSING: P21 (remote printer setting),source check 2026-11-17,
 setting:use-the-default-printer-tip,MISSING: P21 (remote printer setting),source check 2026-11-17,
 setting:use-the-selected-printer-tip,MISSING: P21 (remote printer setting),source check 2026-11-17,
-option:theme,MISSING: P22 (theme is a different key + store),source check 2026-11-17,"Sciter's 'theme' strings are a settings-row kind, not this key"
-setting:Light,MISSING: P22 (theme is a different key + store),source check 2026-11-17,
-setting:Dark,MISSING: P22 (theme is a different key + store),source check 2026-11-17,
-setting:Follow System,MISSING: P22 (theme is a different key + store),source check 2026-11-17,
 option:sync-ab-with-recent-sessions,MISSING: P23 (address book extra),source check 2026-11-17,
 option:sync-ab-tags,MISSING: P23 (address book extra),source check 2026-11-17,
 option:filter-ab-by-intersection,MISSING: P23 (address book extra),source check 2026-11-17,
@@ -101,10 +97,6 @@ option:touch-mode,"n/a: Android-only (mobile settings / remote page, mobile/widg
 option:show-virtual-mouse,"n/a: Android-only (mobile settings / remote page, mobile/widgets/floating_mouse.dart); Sciter has no Android build",source check 2026-11-17,
 option:show-virtual-joystick,"n/a: Android-only (mobile settings / remote page, mobile/widgets/floating_mouse.dart); Sciter has no Android build",source check 2026-11-17,
 option:virtual-mouse-scale,"n/a: Android-only (mobile settings / remote page, mobile/widgets/floating_mouse.dart); Sciter has no Android build",source check 2026-11-17,
-behaviour:fixed:stop-service,MISSING: P25 (Flutter does not grey it when fixed),source check 2026-11-17,
-behaviour:fixed:temporary-password-length,MISSING: P25 (Flutter does not grey it when fixed),source check 2026-11-17,
-behaviour:fixed:verification-method,MISSING: P25 (Flutter does not grey it when fixed),source check 2026-11-17,
-behaviour:store:nemo-key-combo-recent,"MISSING: P26 (per peer in Sciter, global local JSON in Flutter)",source check 2026-11-17,
 behaviour:fixed:nemo-management-server,ok: the three management keys are locked together (ui_interface.rs:126 NEMO_MANAGEMENT_LOCKED_KEYS + nemo_management_locked); Sciter checks nemo-management-enabled and disables every field (index.tis:626). Differs only if a build OVERWRITE_SETTINGS fixes one key alone,source check 2026-11-17,
 behaviour:fixed:nemo-management-public-key,ok: see behaviour:fixed:nemo-management-server,source check 2026-11-17,
 menu:Sync with recent sessions,MISSING: P23 (address book extra),source check 2026-11-17,
@@ -176,3 +168,5 @@ menu:More,"n/a: container of the Flutter file-manager overflow menu (file_manage
 behaviour:store:codec-preference,MISSING: P16 (no defaults for new sessions in Sciter),review 2026-11-17,Default Codec (user-default) is Flutter Settings -> Display only; Sciter sets the codec per session (header.tis:542)
 behaviour:store:enable-file-copy-paste,MISSING: P16 (no defaults for new sessions in Sciter),review 2026-11-17,Other Default Options 'Enable file copy and paste' (user-default) is Flutter only; Sciter has the session toggle (header.tis:297)
 behaviour:store:i444,MISSING: P16 (no defaults for new sessions in Sciter),review 2026-11-17,Other Default Options 'True color (4:4:4)' (user-default) is Flutter only; Sciter has the session toggle (header.tis:302)
+behaviour:default:nemo-disable-local-password,"ok: false alarm -- Flutter shows that row only while the policy is on (if (pwDisabled), desktop_setting_page.dart) as a locked ticked row (fakeValue: true); unset = off in both UIs",source check 2026-11-30,
+behaviour:default:nemo-ldap-login-sufficient,"ok: false alarm -- Flutter shows that row only while the policy is on (model.ldapLoginSufficient) as a locked ticked row (fakeValue: true); unset = off in both UIs",source check 2026-11-30,
