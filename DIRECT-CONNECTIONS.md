@@ -98,7 +98,7 @@ their own machine:
 
 - **off** (recommended) → values land in `OVERWRITE_SETTINGS`: enforced, the client cannot
   change them locally.
-- **on** → values land in `DEFAULT_SETTINGS`: pushed as defaults a user may override.
+- **on** → values land in `DEFAULT_SETTINGS`: pushed as defaults a user may override — except the knock secrets (`nemo-knock-key`, `nemo-knock-hmac-key` and the per-target `nemo-knock-keys`): since 1.4.28 they are policy-only, held in memory from the sealed policy, never stored, and a user cannot set or override them.
 
 It applies to the whole policy, so when only *some* machines should be adjustable, push the
 knock through a **named device policy** for those machines instead of the global one.

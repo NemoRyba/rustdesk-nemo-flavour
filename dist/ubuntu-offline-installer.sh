@@ -15,6 +15,9 @@
 # replaced (one TBFDesk per machine).
 # The bundled packages are only used for what is missing: apt never downgrades a library
 # the machine already has, and the machine's apt sources are not changed.
+# 1.4.28: started as `sudo sh <file>` (dash) it used to die on the first bash-only line;
+# re-run it under bash instead (POSIX test, before any bash syntax).
+if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 set -uo pipefail
 VER="@VER@"; UI="@UI@"; PKG="@PKG@"; REL="@REL@"; DEB="@DEB@"
 APP="TBFDesk $VER ($UI)"
@@ -110,6 +113,10 @@ LOG="$WORK/install.log"
 export DEBIAN_FRONTEND=noninteractive
 progress() { if [ "$GUI" = zenity ]; then zenity --progress --pulsate --no-cancel --auto-close --title "$APP" --text "$1" 2>/dev/null; else cat >/dev/null; fi; }
 rc=0
+# 1.4.28: the same version already installed (a repair, or a release candidate with an
+# unchanged version number): reinstall it, apt would otherwise keep the installed build.
+REINST=()
+[ "$(dpkg-query -W -f='${Version}' "$PKG" 2>/dev/null)" = "$VER" ] && REINST=(--reinstall)
 if [ -z "$ONLINE" ]; then
   # apt with ONLY the bundled repository as source, own lists and no package cache, so the
   # machine's apt configuration and state stay exactly as they were
@@ -119,7 +126,7 @@ if [ -z "$ONLINE" ]; then
         -o Dir::State::Lists="$WORK/lists" -o Dir::Cache::pkgcache= -o Dir::Cache::srcpkgcache=
         -o APT::Get::List-Cleanup=0)
   { apt-get "${APTO[@]}" update && \
-    apt-get "${APTO[@]}" install -y --no-install-recommends "$PKG" libayatana-appindicator3-1; } \
+    apt-get "${APTO[@]}" install -y --no-install-recommends "${REINST[@]}" "$PKG" libayatana-appindicator3-1; } \
     > "$LOG" 2>&1 < /dev/null | progress "Installing TBFDesk and the packages it needs ..."
   rc=${PIPESTATUS[0]}
   [ $rc = 0 ] || grep -E '^E:|unmet|Depends:' "$LOG" | head -12 > "$WORK/err"
@@ -127,7 +134,7 @@ fi
 if [ -n "$ONLINE" ] || [ $rc != 0 ]; then
   # different release, or the bundled set did not fit this machine: the .deb through the
   # machine's own sources (internet)
-  { apt-get update; apt-get install -y "$WORK/repo/$DEB"; } >> "$LOG" 2>&1 < /dev/null | progress "Installing TBFDesk (online) ..."
+  { apt-get update; apt-get install -y "${REINST[@]}" "$WORK/repo/$DEB"; } >> "$LOG" 2>&1 < /dev/null | progress "Installing TBFDesk (online) ..."
   rc=${PIPESTATUS[0]}
 fi
 

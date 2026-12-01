@@ -42,7 +42,8 @@ kill_client() {
 cleanup() {
   kill_client
   if [ "${TBF_KEEP:-0}" != 1 ]; then
-    admin_api POST "/nemo/api/peers/$ID/delete" '{}' >/dev/null 2>&1
+    # 1.1.21: delete = remove the machine everywhere (its test keys too); needs the confirm word.
+    admin_api POST "/nemo/api/peers/$ID/delete" '{"confirm":"REMOVE"}' >/dev/null 2>&1
   fi
 }
 trap cleanup EXIT

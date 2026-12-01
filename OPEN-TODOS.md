@@ -208,6 +208,35 @@ both columns) and check it at the dialog's two widths.
 ---
 
 ## SECURITY
+### 2026-12-01 direct-port exposure check (code at 1.4.28 + live probe of the Win11 lab client)
+Evidence: workflow wf_641db76d-ca1 (scratchpad directport.json). Fixed already: a TYPED IP / host:port
+sent the login without a key exchange (relay risk) -> client 714fcc5c5. Defaults decided by the operator
+(server 1.1.21): `nemo-require-control-ticket=Y` and `enable-lan-discovery=N` for managed clients.
+Still open:
+- **Pre-auth hello**: the direct port sends the 114-byte SignedId (TBFDesk ID, signed key) before the
+  caller proves anything; anyone reaching the port learns "RustDesk family, ID X". Design: answer only
+  after a caller proof (ticket-bound), or behind the knock only. Protocol work.
+- **DoS limits on the direct port**: no connection cap (overall / per IP); one OS thread per connection
+  before login; frames up to ~1 GiB accepted (bytes_codec max_packet_length = usize::MAX, only the
+  reservation is capped); no login deadline (any frame resets the 30 s idle timer). Add a cap, a max
+  frame size before login, and a login deadline.
+- **Accept-window spam**: an empty password raises the CM "Accept" prompt with no rate limit (wrong
+  passwords are limited); with approve-mode=both a stranger can nag the user. Rate-limit the prompt or
+  require the ticket first (default from 1.1.21).
+- **Windows firewall rule**: the installer adds an allow-all rule for TBFDesk.exe (every port, every
+  profile, windows.rs ~1647). Restrict to the direct-access port / Private+Domain, or document.
+- **IPv6**: the listener binds [::]; check routers do not pass unsolicited inbound IPv6 (document in
+  DEPLOY.md, maybe a host firewall rule for the direct port).
+- **Port scans invisible** on the dashboard (only a local log line before the handshake): report
+  pre-handshake refusals to the server (rate-limited), like the server's own Refused connections.
+- **pentest/FINDINGS.md corrections**: "a session requires the device-key handshake + control ticket"
+  held only because the lab policy had tickets on (not the default until 1.1.21); "framing caps
+  oversized frames" is wrong (only the reservation is capped).
+- **Lab hygiene**: lab2-up.sh starts hbbs with the admin token on the command line (visible in the
+  process list) -> pass it via env/file.
+- **Device-key proof replay window** follows the clock tolerance (up to 3600 s) -- server 1.1.21 adds a
+  replay cache (in review).
+
 ### 2026-11-18 findings (design review of the private-device idea + policy-toggles review)
 - **S-1 Switch sides skips the management ticket** (client): the `SwitchSidesResponse` arm in
   `src/server/connection.rs` (~2824-2849) authorises the connect-back without
@@ -229,6 +258,33 @@ both columns) and check it at the dialog's two widths.
   password / ticket / Accept step.
 
 ## FUTURE (operator requests, 2026-11-17/18)
+- **Windows `--uninstall` run as a plain SSH command stops halfway** (lab 2026-12-01, also 1.4.27): the
+  service and processes are removed, but the install dir, the uninstall registry key and
+  `TBFDesk_uninstall.bat.undone` stay -- most likely sshd ends the elevated script when the session's
+  command exits. Apps & Features and SYSTEM tasks / deployment tools are fine. Fix: run the uninstall
+  script detached (start /b + wait, or a one-shot scheduled task) when there is no console session.
+- **Experimental "Windows-Anmeldung" (branch feat/win-auto-login, 5547bbf57)**: built and lab-tested
+  (+14 KB); not merged -- waits for the operator's decision. Missing: switching to the user's tile
+  when another user is shown (needs UI Automation), server policy editor entry for
+  nemo-allow-auto-os-login.
+- **Typed-address login to a second managed machine** with a ticket: the proof fix is unit-tested and
+  the handshake lab-tested; the full login needs two managed lab machines (end-to-end test 1.4.28).
+- **Windows-Anmeldung: user + password from the LDAP sign-in** (operator 2026-12-01, with the
+  experimental feature on branch `feat/win-auto-login`): today the Windows user and password are set
+  per remote computer in the session dialog (stored encrypted in the peer file, like "OS Password").
+  Taking them from the TBFDesk LDAP sign-in would mean keeping the LDAP password on the client
+  (today only a session token is kept) -- decide first whether that is acceptable (e.g. sealed to
+  the device key, or the server handing out a short-lived Windows credential instead). Not built.
+- **Auto-update only for MANAGED clients** (operator 2026-11-30): the server's client updates must only
+  reach machines that are explicitly managed, not every client that happens to use this server. Today
+  the only gate is the policy key `nemo-auto-update = Y` (`updater.rs check_update`), and the Global client
+  defaults reach every client that polls the server, so "has a policy" does not yet mean "managed".
+  Needs a real managed/unmanaged distinction, options the operator named: (a) a `managed` flag inside the
+  device setup string (set when the dashboard issues it; the client stores it as a machine-only option a
+  policy cannot set or clear), or (b) a manual "This computer is managed by <server>" confirmation in the
+  client Settings (admin rights; shown with the server name). Then: auto-update (and probably the other
+  machine-scoped policy keys) apply only when managed; the dashboard shows managed/unmanaged per machine
+  and the update-channel view counts only managed ones. Decide (a), (b) or both before building.
 - **Rust 1.100** for client and server builds (after the 1.4.25 release; container image + VM toolchain).
   Found 2026-11-30: the Arch host is already on rustc 1.100 and the client no longer compiles there --
   `wl-clipboard-rs 0.9.0` fails (`copy.rs:596`, E0277 `!: FromIterator<()>`, the never-type fallback
