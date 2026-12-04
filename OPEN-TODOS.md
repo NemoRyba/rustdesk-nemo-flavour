@@ -220,6 +220,11 @@ Still open:
   before login; frames up to ~1 GiB accepted (bytes_codec max_packet_length = usize::MAX, only the
   reservation is capped); no login deadline (any frame resets the 30 s idle timer). Add a cap, a max
   frame size before login, and a login deadline.
+  *(BUILT 2026-12-02 on branch `nemo-1429`, client a1584c212..5686d5de5 + hbb_common d257fe9, not released:
+  16 not-logged-in connections / 4 per address (IPv6 per /64), 1 MiB frames until login, first login
+  request within 2 min and login done within 10 min, input thread at login, a throttled "pre-login limit"
+  log line per limit. Lab: Ubuntu bundle, limits probe + display modes 88/88 + 4 MB clipboard after login
+  pass. Windows build not done.)*
 - **Accept-window spam**: an empty password raises the CM "Accept" prompt with no rate limit (wrong
   passwords are limited); with approve-mode=both a stranger can nag the user. Rate-limit the prompt or
   require the ticket first (default from 1.1.21).
@@ -229,6 +234,8 @@ Still open:
   DEPLOY.md, maybe a host firewall rule for the direct port).
 - **Port scans invisible** on the dashboard (only a local log line before the handshake): report
   pre-handshake refusals to the server (rate-limited), like the server's own Refused connections.
+  *(1.4.29 branch: the refusals now have clear local log lines, and "Copy recent log" includes the
+  service log; the report to the server's 1.1.20 "Refused connections" panel is still open.)*
 - **pentest/FINDINGS.md corrections**: "a session requires the device-key handshake + control ticket"
   held only because the lab policy had tickets on (not the default until 1.1.21); "framing caps
   oversized frames" is wrong (only the reservation is capped).
@@ -258,6 +265,30 @@ Still open:
   password / ticket / Accept step.
 
 ## FUTURE (operator requests, 2026-11-17/18)
+- **Last screen on the peer card after a session** (operator 2026-12-04, not built): when a session ends,
+  the controller's card for that machine shows the last picture of the remote screen instead of the big
+  OS logo, so the user sees how they left it (e.g. Windows locked when they ended the connection). The
+  `user@computer` line moves under the picture, with the OS logo small in front of it, both on one line.
+  No picture (never connected, or deleted) -> the card stays as it is now. Flutter only (Sciter never had it).
+  - Where: desktop grid card, `peer_card.dart _buildPeerCard` (220x140): the 60 px `getPlatformImage` +
+    name column become picture + one line `[OS logo ~14 px] user@computer [direct chip]`. List and tile
+    views keep their small logo.
+  - Capture, on the controller at session end: the last decoded frame, scaled down (~400 px wide), one
+    file per peer id. Rust has the RGBA in `flutter.rs on_rgba`, but the Windows build uses `vram`
+    (`on_texture`: GPU decoding, the frame never reaches CPU memory) -> needs a GPU read-back at close, or
+    the existing peer screenshot (`session_take_screenshot`) requested just before a user-initiated close,
+    with the last RGBA as fallback. A dropped connection keeps whatever frame came last.
+  - Multi-monitor (the default): decide between the display the user looked at last and all displays side
+    by side as arranged. Proposal: all displays, so the primary's lock screen is always in the picture.
+  - Android: the phone's peer list has only a 50 px square, too small to recognise a lock screen. Decide:
+    show it there anyway, show it larger on long-press, or desktop only.
+  - Security (decide before building): this stores a picture of the remote screen on the controller's
+    disk, which may show confidential content. Proposal: small, in the user's own config dir next to the
+    peer file, never sent to the server, deleted when the peer is removed and by the uninstall purge, plus a
+    machine policy key to switch it off.
+  - Test: Win11 lab target, two monitors. Lock Windows during the session (Win+L), end the session -> the
+    card shows the lock screen; restart the client -> still there; remove the peer -> gone; policy off ->
+    OS logo as today.
 - **Windows `--uninstall` run as a plain SSH command stops halfway** (lab 2026-12-01, also 1.4.27): the
   service and processes are removed, but the install dir, the uninstall registry key and
   `TBFDesk_uninstall.bat.undone` stay -- most likely sshd ends the elevated script when the session's
@@ -285,6 +316,10 @@ Still open:
   client Settings (admin rights; shown with the server name). Then: auto-update (and probably the other
   machine-scoped policy keys) apply only when managed; the dashboard shows managed/unmanaged per machine
   and the update-channel view counts only managed ones. Decide (a), (b) or both before building.
+  *(BUILT 2026-12-02 on branch `nemo-1429`, client a1584c212 + 5686d5de5, server 1.1.22 4754c09, not
+  released, with a simpler rule than (a)/(b): "managed" = the policy poll carries the device-key proof.
+  The server withholds `nemo-auto-update` from unproven polls; the client ignores an unsealed "Y" and
+  switches auto-update off at once on removal or a denied claim; Key auth shows managed / not managed.)*
 - **Rust 1.100** for client and server builds (after the 1.4.25 release; container image + VM toolchain).
   Found 2026-11-30: the Arch host is already on rustc 1.100 and the client no longer compiles there --
   `wl-clipboard-rs 0.9.0` fails (`copy.rs:596`, E0277 `!: FromIterator<()>`, the never-type fallback
